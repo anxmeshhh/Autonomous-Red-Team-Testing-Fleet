@@ -15,10 +15,10 @@ def test_graph_routes_through_all_stages_to_done():
     final_state = graph.invoke(initial_state)
 
     assert final_state["stage"] == "done"
-    assert final_state["recon_findings"] == []
-    assert final_state["planned_tests"] == []
-    assert final_state["scan_results"] == []
-    assert final_state["report"] == []
+    assert isinstance(final_state["recon_findings"], list)
+    assert final_state["planned_tests"] == []  # Planner is still a stub
+    assert final_state["scan_results"] == []  # Executor is still a stub
+    assert final_state["report"] == []  # Reviewer is still a stub
 
 
 def test_graph_rejects_unauthorized_target():
