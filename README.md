@@ -2,7 +2,7 @@
 
 Multi-agent system that continuously tests a target (web app + network/infra) for vulnerabilities, then reports findings.
 
-## Status: step 3 of 15 done — safety layer, state schema, and graph skeleton built and tested
+## Status: step 4 of 15 done — safety layer, state schema, graph skeleton, and recon/scan tools built and tested
 
 ## Architecture
 
@@ -38,7 +38,7 @@ Supervisor
 1. ✅ Safety layer: `src/safety/allowlist.py` + `config/allowlist.yaml` + tests
 2. ✅ Shared state schema: `src/state.py`
 3. ✅ LangGraph graph skeleton (Supervisor + 4 node stubs)
-4. MCP tool wrappers (nmap, nuclei)
+4. ✅ Recon/scan tools (lightweight built-in stand-ins for nmap/nuclei; real MCP-wrapped tools deferred)
 5. Researcher node
 6. Planner node
 7. Executor node
