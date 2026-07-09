@@ -12,6 +12,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
@@ -22,6 +23,16 @@ from src.safety.allowlist import UnauthorizedTargetError, add_entry, load_allowl
 from src.tracing import tracing_status
 
 app = FastAPI(title="Autonomous Red-Team Testing Fleet")
+
+# Dev-permissive CORS so the web dashboard (separate origin, e.g. Vite on :5173)
+# can call this API. Tighten allow_origins to the deployed dashboard's real
+# origin before this goes anywhere near production.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.exception_handler(UnauthorizedTargetError)

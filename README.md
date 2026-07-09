@@ -2,7 +2,7 @@
 
 Multi-agent system that continuously tests a target (web app + network/infra) for vulnerabilities, then reports findings.
 
-## Status: step 12 of 15 done — CLI live, pip-installable (`pip install -e .` then `redteam scan <target>`)
+## Status: step 13 of 15 done — web dashboard live, verified end-to-end in a real browser (screenshots + zero console errors)
 
 ## Architecture
 
@@ -57,7 +57,7 @@ What differentiates this from existing scanner-wrapped-in-chat pentest tools, in
 10. ✅ LangSmith tracing (`src/tracing.py`) — wired, needs a real `LANGCHAIN_API_KEY` to verify live traces
 11. ✅ FastAPI layer (`/scan`, `/scan/stream`, `/reports`, `/allowlist`) — `src/api/`, run with `uvicorn src.api.main:app --reload`
 12. ✅ CLI (`src/cli/`) — `redteam scan/reports/allowlist`, restrained dark-pink branding, ASCII-only output (Windows console safe)
-13. Web dashboard (`frontend/`)
+13. ✅ Web dashboard (`frontend/`) — React + Vite, `npm install && npm run dev`, verified live with a real scan through the UI
 14. Dockerize
 15. K8s manifests
 
