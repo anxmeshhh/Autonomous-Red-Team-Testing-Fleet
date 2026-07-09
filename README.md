@@ -2,7 +2,7 @@
 
 Multi-agent system that continuously tests a target (web app + network/infra) for vulnerabilities, then reports findings.
 
-## Status: step 5 of 15 done — Researcher node does real recon (port scan + HTTP fingerprint)
+## Status: step 6 of 15 done — Planner makes real LLM calls, producing tests grounded in actual recon findings
 
 ## Architecture
 
@@ -40,7 +40,7 @@ Supervisor
 3. ✅ LangGraph graph skeleton (Supervisor + 4 node stubs)
 4. ✅ Recon/scan tools (lightweight built-in stand-ins for nmap/nuclei; real MCP-wrapped tools deferred)
 5. ✅ Researcher node (real recon: port scan + HTTP fingerprint)
-6. Planner node
+6. ✅ Planner node (real Groq LLM call, structured test plan from recon findings)
 7. Executor node
 8. Reviewer node
 9. SQLite checkpointer
