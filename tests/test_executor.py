@@ -112,6 +112,22 @@ def test_executor_runs_redis_check(fake_redis_server):
     assert "true" in result["scan_results"][0]["raw_output"].lower()
 
 
+def test_executor_does_not_misroute_other_redis_tests_onto_auth_check():
+    """A redis-flavored test that isn't about unauthenticated access must not be
+    silently answered by the PING check — that would misrepresent unrelated raw
+    output as evidence for a test that never ran (e.g. RCE, key dump, module load).
+    No server needed: this must never dispatch a real connection in the first place."""
+    state = _base_state(
+        planned_tests=[
+            {"test_type": "redis_lua_rce", "target": "127.0.0.1:6379", "rationale": "test"},
+            {"test_type": "redis_enumerate_keys", "target": "127.0.0.1:6379", "rationale": "test"},
+        ]
+    )
+    result = executor_node(state)
+    assert all(r["tool_used"] == "none" for r in result["scan_results"])
+    assert all("unsupported" in r["raw_output"] for r in result["scan_results"])
+
+
 def test_executor_flags_unsupported_test_type(test_server):
     state = _base_state(
         planned_tests=[

@@ -38,4 +38,6 @@ class FleetState(TypedDict):
     planned_tests: list[PlannedTest]
     scan_results: list[ScanResult]
     report: list[Finding]
+    attack_chains: list[str]
+    iteration: int
     stage: Literal["recon", "plan", "execute", "review", "done"]

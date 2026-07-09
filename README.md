@@ -2,7 +2,7 @@
 
 Multi-agent system that continuously tests a target (web app + network/infra) for vulnerabilities, then reports findings.
 
-## Status: step 8 of 15 done — full 4-agent pipeline is real end-to-end (verified against real open MySQL/Redis ports)
+## Status: novelty items #1-2 done — closed-loop iterative testing + attack-chain synthesis added on top of the complete 8-step pipeline
 
 ## Architecture
 
@@ -32,6 +32,16 @@ Supervisor
 - All scan/exploit targets must be listed in `config/allowlist.yaml` (domain/IP/CIDR + optional expiry).
 - Executor hard-fails (does not warn-and-continue) on any target not in the allowlist.
 - Only test targets you own or have explicit written authorization to test.
+
+## Novelty roadmap
+
+What differentiates this from existing scanner-wrapped-in-chat pentest tools, in priority order:
+
+1. ✅ **Closed-loop iterative testing** — Reviewer routes back to Planner for a follow-up round (capped at 2 total rounds) if there's a real finding worth chasing. Verified real: round 2 proposed genuinely deeper Redis follow-ups grounded in round 1's confirmed finding.
+2. ✅ **Attack-chain synthesis** — Reviewer's structured output now includes `attack_chains`: narrative reasoning about how findings combine into a bigger exploit path, not just a flat list.
+3. **Cross-run memory via Qdrant** (next) — store findings per target so repeat scans are diff-aware ("new port since last scan," "regressed finding"). Turns this into continuous drift detection, not a one-shot scan.
+4. **Self-verification pass** — re-confirm a finding before reporting it, cutting false positives further.
+5. **Concurrent multi-target scaling** — parallel worker pods on K8s (already locked in the stack) for multi-tenant use.
 
 ## Build order
 
