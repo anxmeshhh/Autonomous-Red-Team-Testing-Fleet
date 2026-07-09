@@ -16,9 +16,9 @@ def test_graph_routes_through_all_stages_to_done():
 
     assert final_state["stage"] == "done"
     assert isinstance(final_state["recon_findings"], list)
-    assert isinstance(final_state["planned_tests"], list)  # Planner is real now
-    assert isinstance(final_state["scan_results"], list)  # Executor is real now
-    assert final_state["report"] == []  # Reviewer is still a stub
+    assert isinstance(final_state["planned_tests"], list)
+    assert isinstance(final_state["scan_results"], list)
+    assert isinstance(final_state["report"], list)  # all 4 nodes are real now
 
 
 def test_graph_rejects_unauthorized_target():

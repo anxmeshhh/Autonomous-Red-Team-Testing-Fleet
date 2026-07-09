@@ -9,16 +9,26 @@ import json
 
 from src.safety.allowlist import require_authorized
 from src.state import FleetState
-from src.tools.scan import check_exposed_sensitive_paths, check_missing_security_headers
+from src.tools.scan import (
+    check_exposed_sensitive_paths,
+    check_missing_security_headers,
+    check_redis_unauthenticated,
+)
 
 HEADER_KEYWORDS = ("header", "csp", "clickjack", "mime")
 PATH_KEYWORDS = ("path", "traversal", "sensitive", "exposed", "directory")
+REDIS_KEYWORDS = ("redis",)
 
 
 def _target_url(target: str) -> tuple[str, str]:
     """Splits 'host:port' into (host, url). Assumes http; falls back to bare host."""
     host = target.split(":")[0]
     return host, f"http://{target}" if ":" in target else f"http://{target}"
+
+
+def _target_host_port(target: str, default_port: int) -> tuple[str, int]:
+    host, _, port = target.partition(":")
+    return host, int(port) if port else default_port
 
 
 def _run_test(test: dict) -> dict:
@@ -41,6 +51,16 @@ def _run_test(test: dict) -> dict:
             "target": test["target"],
             "raw_output": json.dumps(result),
             "tool_used": "check_exposed_sensitive_paths",
+        }
+
+    if any(kw in test_type for kw in REDIS_KEYWORDS):
+        redis_host, redis_port = _target_host_port(test["target"], default_port=6379)
+        result = check_redis_unauthenticated(redis_host, redis_port)
+        return {
+            "test_type": test["test_type"],
+            "target": test["target"],
+            "raw_output": json.dumps(result),
+            "tool_used": "check_redis_unauthenticated",
         }
 
     return {

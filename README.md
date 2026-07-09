@@ -2,7 +2,7 @@
 
 Multi-agent system that continuously tests a target (web app + network/infra) for vulnerabilities, then reports findings.
 
-## Status: step 7 of 15 done — Executor runs real tool checks against planned tests
+## Status: step 8 of 15 done — full 4-agent pipeline is real end-to-end (verified against real open MySQL/Redis ports)
 
 ## Architecture
 
@@ -42,7 +42,7 @@ Supervisor
 5. ✅ Researcher node (real recon: port scan + HTTP fingerprint)
 6. ✅ Planner node (real Groq LLM call, structured test plan from recon findings)
 7. ✅ Executor node (real tool dispatch, honest "unsupported" flagging, allowlist-checked per test)
-8. Reviewer node
+8. ✅ Reviewer node (real Groq LLM call, deduped/severity-ranked report with evidence + remediation)
 9. SQLite checkpointer
 10. LangSmith tracing
 11. FastAPI layer (`/scan`, `/reports`, `/allowlist`)

@@ -1,10 +1,15 @@
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
 from src.tools.recon import http_fingerprint, port_scan
-from src.tools.scan import check_exposed_sensitive_paths, check_missing_security_headers
+from src.tools.scan import (
+    check_exposed_sensitive_paths,
+    check_missing_security_headers,
+    check_redis_unauthenticated,
+)
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -34,10 +39,11 @@ def test_server():
 
 
 def test_port_scan_finds_open_test_server_port(test_server):
-    results = port_scan("127.0.0.1", ports=[test_server, test_server + 1000])
+    closed_port = 1  # privileged, essentially guaranteed closed/filtered in test environments
+    results = port_scan("127.0.0.1", ports=[test_server, closed_port])
     by_port = {r["port"]: r["open"] for r in results}
     assert by_port[test_server] is True
-    assert by_port[test_server + 1000] is False
+    assert by_port[closed_port] is False
 
 
 def test_http_fingerprint_reads_server_header(test_server):
@@ -55,3 +61,30 @@ def test_missing_security_headers_detected(test_server):
 def test_exposed_sensitive_path_detected(test_server):
     result = check_exposed_sensitive_paths(f"http://127.0.0.1:{test_server}")
     assert "/.env" in result["exposed_paths"]
+
+
+def test_redis_unauthenticated_detected():
+    server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server_socket.bind(("127.0.0.1", 0))
+    port = server_socket.getsockname()[1]
+    server_socket.listen(1)
+
+    def respond():
+        conn, _ = server_socket.accept()
+        conn.recv(64)
+        conn.sendall(b"+PONG\r\n")
+        conn.close()
+
+    threading.Thread(target=respond, daemon=True).start()
+
+    result = check_redis_unauthenticated("127.0.0.1", port)
+    server_socket.close()
+
+    assert result["reachable"] is True
+    assert result["unauthenticated_access"] is True
+
+
+def test_redis_unreachable_reported():
+    result = check_redis_unauthenticated("127.0.0.1", 1)  # nothing listening
+    assert result["reachable"] is False

@@ -1,3 +1,4 @@
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -32,6 +33,28 @@ def test_server():
     thread.start()
     yield TEST_PORT
     server.shutdown()
+
+
+FAKE_REDIS_PORT = 16379
+
+
+def _serve_one_pong(server_socket):
+    conn, _ = server_socket.accept()
+    conn.recv(64)
+    conn.sendall(b"+PONG\r\n")
+    conn.close()
+
+
+@pytest.fixture()
+def fake_redis_server():
+    server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server_socket.bind(("127.0.0.1", FAKE_REDIS_PORT))
+    server_socket.listen(1)
+    thread = threading.Thread(target=_serve_one_pong, args=(server_socket,), daemon=True)
+    thread.start()
+    yield FAKE_REDIS_PORT
+    server_socket.close()
 
 
 def _base_state(target="127.0.0.1", planned_tests=None):
@@ -71,6 +94,22 @@ def test_executor_runs_sensitive_path_check(test_server):
     result = executor_node(state)
     assert result["scan_results"][0]["tool_used"] == "check_exposed_sensitive_paths"
     assert "/.env" in result["scan_results"][0]["raw_output"]
+
+
+def test_executor_runs_redis_check(fake_redis_server):
+    state = _base_state(
+        planned_tests=[
+            {
+                "test_type": "redis_unauthenticated_access",
+                "target": f"127.0.0.1:{fake_redis_server}",
+                "rationale": "test",
+            }
+        ]
+    )
+    result = executor_node(state)
+    assert result["scan_results"][0]["tool_used"] == "check_redis_unauthenticated"
+    assert "unauthenticated_access" in result["scan_results"][0]["raw_output"]
+    assert "true" in result["scan_results"][0]["raw_output"].lower()
 
 
 def test_executor_flags_unsupported_test_type(test_server):

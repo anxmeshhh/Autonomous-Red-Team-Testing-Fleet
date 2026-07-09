@@ -7,6 +7,8 @@ Executor node's interface (same input/output shape).
 
 from __future__ import annotations
 
+import socket
+
 import requests
 
 SECURITY_HEADERS = [
@@ -38,3 +40,16 @@ def check_exposed_sensitive_paths(base_url: str) -> dict:
         if response.status_code == 200:
             exposed.append(path)
     return {"exposed_paths": exposed}
+
+
+def check_redis_unauthenticated(host: str, port: int = 6379, timeout: float = 3) -> dict:
+    """Connects to Redis with no credentials and sends PING (RESP protocol, no redis client needed)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(timeout)
+            sock.connect((host, port))
+            sock.sendall(b"PING\r\n")
+            response = sock.recv(64).decode(errors="ignore").strip()
+    except OSError as exc:
+        return {"reachable": False, "error": str(exc)}
+    return {"reachable": True, "unauthenticated_access": response.startswith("+PONG"), "raw_response": response}
