@@ -7,6 +7,8 @@ import os
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 
+import src.tracing  # noqa: F401  importing sets the LANGCHAIN_PROJECT default before any model call
+
 load_dotenv()
 
 MODEL_NAME = "openai/gpt-oss-120b"

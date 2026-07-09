@@ -2,7 +2,7 @@
 
 Multi-agent system that continuously tests a target (web app + network/infra) for vulnerabilities, then reports findings.
 
-## Status: step 9 of 15 done — SQLite checkpointing wired in, scan state survives a restart
+## Status: step 10 of 15 done — LangSmith tracing wired in (needs a real API key to verify live traces)
 
 ## Architecture
 
@@ -54,7 +54,7 @@ What differentiates this from existing scanner-wrapped-in-chat pentest tools, in
 7. ✅ Executor node (real tool dispatch, honest "unsupported" flagging, allowlist-checked per test)
 8. ✅ Reviewer node (real Groq LLM call, deduped/severity-ranked report with evidence + remediation)
 9. ✅ SQLite checkpointer (`src/persistence.py`, `build_graph(checkpointer)`)
-10. LangSmith tracing
+10. ✅ LangSmith tracing (`src/tracing.py`) — wired, needs a real `LANGCHAIN_API_KEY` to verify live traces
 11. FastAPI layer (`/scan`, `/reports`, `/allowlist`)
 12. CLI (`src/cli/`)
 13. Web dashboard (`frontend/`)
