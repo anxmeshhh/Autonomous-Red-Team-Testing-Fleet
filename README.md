@@ -2,7 +2,7 @@
 
 Multi-agent system that continuously tests a target (web app + network/infra) for vulnerabilities, then reports findings.
 
-## Status: step 13 of 15 done — web dashboard live, verified end-to-end in a real browser (screenshots + zero console errors)
+## Status: 13/15 build-order steps done (Docker + K8s remain). Also expanding real tool coverage beyond the original plan (now 4 real tools: headers, sensitive paths, Redis auth, MySQL default creds), driven by live-testing against `test_target/`
 
 ## Architecture
 
@@ -62,6 +62,16 @@ What differentiates this from existing scanner-wrapped-in-chat pentest tools, in
 15. K8s manifests
 
 Each step gets its own module `README.md` (facts only) as it's built; this file's status section is updated at every step.
+
+## Try it against a real target
+
+`test_target/` is a small, deliberately-misconfigured Flask app for safely trying the fleet out — see `test_target/README.md`. `127.0.0.1` is already in the default allowlist.
+
+```
+python test_target/app.py          # terminal 1
+uvicorn src.api.main:app --reload   # terminal 2
+redteam scan 127.0.0.1              # terminal 3
+```
 
 ## Full plan
 

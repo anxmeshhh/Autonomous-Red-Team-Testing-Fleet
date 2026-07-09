@@ -9,7 +9,18 @@ from __future__ import annotations
 
 import socket
 
+import pymysql
 import requests
+
+# Small, well-known default-credential pairs — enough to catch the common case
+# without behaving like a brute-force flood against an authorized target.
+MYSQL_DEFAULT_CREDENTIALS = [
+    ("root", ""),
+    ("root", "root"),
+    ("root", "toor"),
+    ("root", "password"),
+    ("admin", "admin"),
+]
 
 SECURITY_HEADERS = [
     "Content-Security-Policy",
@@ -53,3 +64,28 @@ def check_redis_unauthenticated(host: str, port: int = 6379, timeout: float = 3)
     except OSError as exc:
         return {"reachable": False, "error": str(exc)}
     return {"reachable": True, "unauthenticated_access": response.startswith("+PONG"), "raw_response": response}
+
+
+def check_mysql_default_credentials(host: str, port: int = 3306, timeout: float = 3) -> dict:
+    """Tries a short list of well-known default credential pairs. Connects only — no
+    queries run, nothing read or modified — to confirm auth bypass without acting on it."""
+    reachable = False
+    for user, password in MYSQL_DEFAULT_CREDENTIALS:
+        try:
+            connection = pymysql.connect(
+                host=host, port=port, user=user, password=password, connect_timeout=timeout
+            )
+        except pymysql.err.OperationalError as exc:
+            if "Can't connect" in str(exc) or "timed out" in str(exc):
+                return {"reachable": False, "error": str(exc)}
+            reachable = True  # server responded, just rejected these creds
+            continue
+        else:
+            reachable = True
+            connection.close()
+            return {
+                "reachable": True,
+                "vulnerable": True,
+                "credentials_that_worked": {"user": user, "password": password or "(blank)"},
+            }
+    return {"reachable": reachable, "vulnerable": False, "credentials_that_worked": None}

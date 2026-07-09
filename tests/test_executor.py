@@ -2,6 +2,7 @@ import socket
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+import pymysql
 import pytest
 
 from src.graph.executor import executor_node
@@ -85,6 +86,25 @@ def test_executor_runs_header_check(test_server):
     assert result["stage"] == "review"
 
 
+def test_executor_handles_full_url_target_not_just_host_port(test_server):
+    """Real bug caught in a live run: a follow-up-round Planner produced a full URL
+    like 'http://127.0.0.1:8080/admin' instead of 'host:port'. Naive `.split(":")`
+    parsing turned that into host='http', which then failed the allowlist check on
+    a bogus host instead of running the test."""
+    state = _base_state(
+        planned_tests=[
+            {
+                "test_type": "missing_security_headers_check",
+                "target": f"http://127.0.0.1:{test_server}/admin",
+                "rationale": "test",
+            }
+        ]
+    )
+    result = executor_node(state)
+    assert result["scan_results"][0]["tool_used"] == "check_missing_security_headers"
+    assert "Content-Security-Policy" in result["scan_results"][0]["raw_output"]
+
+
 def test_executor_runs_sensitive_path_check(test_server):
     state = _base_state(
         planned_tests=[
@@ -128,11 +148,39 @@ def test_executor_does_not_misroute_other_redis_tests_onto_auth_check():
     assert all("unsupported" in r["raw_output"] for r in result["scan_results"])
 
 
-def test_executor_flags_unsupported_test_type(test_server):
+def test_executor_runs_mysql_default_credentials_check(monkeypatch):
+    def fake_connect(*, host, port, user, password, connect_timeout):
+        raise pymysql.err.OperationalError(1045, "Access denied")
+
+    monkeypatch.setattr(pymysql, "connect", fake_connect)
+
     state = _base_state(
         planned_tests=[
-            {"test_type": "mysql_bruteforce_caching_sha2_password", "target": "127.0.0.1", "rationale": "test"}
+            {"test_type": "mysql_default_credentials", "target": "127.0.0.1:3306", "rationale": "test"}
         ]
+    )
+    result = executor_node(state)
+    assert result["scan_results"][0]["tool_used"] == "check_mysql_default_credentials"
+    assert "vulnerable" in result["scan_results"][0]["raw_output"]
+
+
+def test_executor_does_not_misroute_other_mysql_tests_onto_credentials_check():
+    """A mysql-flavored test that isn't about default credentials (e.g. a CVE exploit
+    or enumeration) must not be answered by the credentials check - same principle as
+    the Redis fix above."""
+    state = _base_state(
+        planned_tests=[
+            {"test_type": "mysql_cve_2023_21839_exploit", "target": "127.0.0.1:3306", "rationale": "test"},
+            {"test_type": "mysql_user_enumeration", "target": "127.0.0.1:3306", "rationale": "test"},
+        ]
+    )
+    result = executor_node(state)
+    assert all(r["tool_used"] == "none" for r in result["scan_results"])
+
+
+def test_executor_flags_unsupported_test_type(test_server):
+    state = _base_state(
+        planned_tests=[{"test_type": "reflected_xss_probe", "target": "127.0.0.1", "rationale": "test"}]
     )
     result = executor_node(state)
     assert result["scan_results"][0]["tool_used"] == "none"

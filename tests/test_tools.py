@@ -2,12 +2,14 @@ import socket
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+import pymysql
 import pytest
 
 from src.tools.recon import http_fingerprint, port_scan
 from src.tools.scan import (
     check_exposed_sensitive_paths,
     check_missing_security_headers,
+    check_mysql_default_credentials,
     check_redis_unauthenticated,
 )
 
@@ -88,3 +90,41 @@ def test_redis_unauthenticated_detected():
 def test_redis_unreachable_reported():
     result = check_redis_unauthenticated("127.0.0.1", 1)  # nothing listening
     assert result["reachable"] is False
+
+
+def test_mysql_unreachable_reported():
+    result = check_mysql_default_credentials("127.0.0.1", 1)  # nothing listening
+    assert result["reachable"] is False
+
+
+def test_mysql_default_credentials_detected(monkeypatch):
+    def fake_connect(*, host, port, user, password, connect_timeout):
+        if user == "root" and password == "root":  # second pair tried
+            return _FakeConnection()
+        raise pymysql.err.OperationalError(1045, f"Access denied for user '{user}'@'host'")
+
+    monkeypatch.setattr(pymysql, "connect", fake_connect)
+
+    result = check_mysql_default_credentials("127.0.0.1", 3306)
+
+    assert result["reachable"] is True
+    assert result["vulnerable"] is True
+    assert result["credentials_that_worked"] == {"user": "root", "password": "root"}
+
+
+def test_mysql_no_default_credentials_work(monkeypatch):
+    def fake_connect(*, host, port, user, password, connect_timeout):
+        raise pymysql.err.OperationalError(1045, f"Access denied for user '{user}'@'host'")
+
+    monkeypatch.setattr(pymysql, "connect", fake_connect)
+
+    result = check_mysql_default_credentials("127.0.0.1", 3306)
+
+    assert result["reachable"] is True
+    assert result["vulnerable"] is False
+    assert result["credentials_that_worked"] is None
+
+
+class _FakeConnection:
+    def close(self):
+        pass
