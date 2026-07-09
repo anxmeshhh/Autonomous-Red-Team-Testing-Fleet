@@ -5,6 +5,7 @@ requires-python = ">=3.11"
 dependencies = [
     "pyyaml>=6.0",
     "langgraph>=1.0",
+    "langgraph-checkpoint-sqlite>=2.0",
     "langchain_groq>=0.2",
     "qdrant-client>=1.9",
     "python-dotenv>=1.0",

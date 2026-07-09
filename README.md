@@ -2,7 +2,7 @@
 
 Multi-agent system that continuously tests a target (web app + network/infra) for vulnerabilities, then reports findings.
 
-## Status: novelty items #1-2 done — closed-loop iterative testing + attack-chain synthesis added on top of the complete 8-step pipeline
+## Status: step 9 of 15 done — SQLite checkpointing wired in, scan state survives a restart
 
 ## Architecture
 
@@ -53,7 +53,7 @@ What differentiates this from existing scanner-wrapped-in-chat pentest tools, in
 6. ✅ Planner node (real Groq LLM call, structured test plan from recon findings)
 7. ✅ Executor node (real tool dispatch, honest "unsupported" flagging, allowlist-checked per test)
 8. ✅ Reviewer node (real Groq LLM call, deduped/severity-ranked report with evidence + remediation)
-9. SQLite checkpointer
+9. ✅ SQLite checkpointer (`src/persistence.py`, `build_graph(checkpointer)`)
 10. LangSmith tracing
 11. FastAPI layer (`/scan`, `/reports`, `/allowlist`)
 12. CLI (`src/cli/`)

@@ -3,7 +3,9 @@ __pycache__/
 .pytest_cache/
 .env
 *.db
+*.sqlite
 *.sqlite3
+/data/
 node_modules/
 dist/
 .venv/

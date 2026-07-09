@@ -10,7 +10,7 @@ from src.graph.supervisor import route
 from src.state import FleetState
 
 
-def build_graph():
+def build_graph(checkpointer=None):
     graph = StateGraph(FleetState)
 
     graph.add_node("researcher", researcher_node)
@@ -41,4 +41,4 @@ def build_graph():
             },
         )
 
-    return graph.compile()
+    return graph.compile(checkpointer=checkpointer)
