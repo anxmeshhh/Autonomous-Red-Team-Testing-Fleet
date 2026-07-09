@@ -16,8 +16,10 @@ DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "checkpoints
 
 
 @contextmanager
-def sqlite_checkpointer(path: Path | str = DEFAULT_DB_PATH):
-    path = Path(path)
+def sqlite_checkpointer(path: Path | str | None = None):
+    # resolved at call time, not baked into the default arg at def time, so tests can
+    # monkeypatch DEFAULT_DB_PATH without risk of touching the real checkpoint file
+    path = Path(path) if path is not None else DEFAULT_DB_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
     with SqliteSaver.from_conn_string(str(path)) as checkpointer:
         yield checkpointer

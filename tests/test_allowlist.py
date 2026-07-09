@@ -1,9 +1,17 @@
+import shutil
 from datetime import date
 from pathlib import Path
 
 import pytest
 
-from src.safety.allowlist import UnauthorizedTargetError, is_authorized, require_authorized
+from src.safety.allowlist import (
+    UnauthorizedTargetError,
+    add_entry,
+    is_authorized,
+    load_allowlist,
+    remove_entry,
+    require_authorized,
+)
 
 FIXTURE = Path(__file__).parent / "fixtures" / "allowlist.yaml"
 
@@ -39,3 +47,35 @@ def test_require_authorized_raises_for_unlisted_host():
 
 def test_require_authorized_passes_silently_for_listed_host():
     require_authorized("staging.example.com", FIXTURE)
+
+
+@pytest.fixture()
+def scratch_allowlist(tmp_path):
+    path = tmp_path / "allowlist.yaml"
+    shutil.copy(FIXTURE, path)
+    return path
+
+
+def test_add_entry_makes_new_host_authorized(scratch_allowlist):
+    assert is_authorized("new.example.com", scratch_allowlist) is False
+    add_entry("new.example.com", note="added via API", path=scratch_allowlist)
+    assert is_authorized("new.example.com", scratch_allowlist) is True
+
+
+def test_add_entry_replaces_existing_host(scratch_allowlist):
+    add_entry("staging.example.com", note="updated note", path=scratch_allowlist)
+    entries = load_allowlist(scratch_allowlist)
+    matches = [e for e in entries if e.host == "staging.example.com"]
+    assert len(matches) == 1
+    assert matches[0].note == "updated note"
+
+
+def test_remove_entry_revokes_authorization(scratch_allowlist):
+    assert is_authorized("staging.example.com", scratch_allowlist) is True
+    removed = remove_entry("staging.example.com", path=scratch_allowlist)
+    assert removed is True
+    assert is_authorized("staging.example.com", scratch_allowlist) is False
+
+
+def test_remove_entry_returns_false_for_unknown_host(scratch_allowlist):
+    assert remove_entry("nonexistent.example.com", path=scratch_allowlist) is False
