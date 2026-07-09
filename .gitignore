@@ -10,3 +10,5 @@ node_modules/
 dist/
 .venv/
 venv/
+*.egg-info/
+build/
