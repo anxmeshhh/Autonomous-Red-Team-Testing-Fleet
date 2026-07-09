@@ -1,0 +1,10 @@
+targets:
+  - host: "staging.example.com"
+    note: "self-owned staging env"
+    expires: null
+  - host: "10.0.0.0/24"
+    note: "internal test subnet"
+    expires: null
+  - host: "old.example.com"
+    note: "expired engagement"
+    expires: "2025-01-01"

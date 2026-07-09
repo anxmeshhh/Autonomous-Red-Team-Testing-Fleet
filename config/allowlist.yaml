@@ -1,0 +1,9 @@
+# Authorized scan targets. Executor refuses to touch anything not listed here.
+# host: exact domain/hostname, or CIDR block (e.g. 10.0.0.0/24)
+# note: why this target is authorized
+# expires: optional ISO date (YYYY-MM-DD) — entry is rejected after this date
+
+targets:
+  - host: "127.0.0.1"
+    note: "local dev testing"
+    expires: null
